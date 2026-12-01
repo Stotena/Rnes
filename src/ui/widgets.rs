@@ -556,6 +556,9 @@ pub fn hint_list(ui: &mut Ui, rows: &[(&str, &str)]) {
     egui::Grid::new("rnes_hint_list")
         .num_columns(2)
         .spacing([18.0, 5.0])
+        // Plain labels should not inherit the 34 px control height; that made
+        // six shortcuts take more vertical room than the whole cartridge card.
+        .min_row_height(18.0)
         .show(ui, |ui| {
             for (label, value) in rows {
                 ui.label(RichText::new(*label).size(11.5).color(MUTED));

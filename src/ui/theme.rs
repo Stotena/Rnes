@@ -49,6 +49,10 @@ pub fn apply(ctx: &egui::Context) {
     // Keep scrollbars floating so they overlay the content instead of stealing
     // width and nudging text out of alignment with the fixed chrome.
     style.spacing.scroll.floating = true;
+    // Reserve a lane for the floating bar. With zero allocated width the bar
+    // painted on top of the content and crossed the LIVE pill and sidebar cards.
+    style.spacing.scroll.floating_allocated_width = 8.0;
+    style.spacing.scroll.floating_width = 4.0;
     // A faint handle at rest, so a long panel reads as scrollable instead of
     // looking like its last row was cut off.
     style.spacing.scroll.foreground_color = true;

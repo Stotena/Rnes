@@ -4,6 +4,25 @@ All notable changes to Rnes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.2] - 2026-11-30
+
+### Fixed
+
+- The game view fits vertically on the default window, removing the faint
+  right-edge scroll bar that sat over the LIVE pill.
+- The LIVE pill in the game-view header has right padding so it is fully
+  visible and aligned with the window edge.
+- The sidebar scroll bar no longer paints over cards or shoves rows out of
+  alignment; the Controls card at the bottom is no longer cut off.
+- Sidebar label rows (cartridge info, controls) no longer consume full control
+  height, so long panels fit without scrolling past the fold.
+- Welcome-row and library-card rows no longer add a trailing gap after the last
+  card, so the last card is no longer clipped against the panel edge.
+- Shortcut hint rows use text height instead of control height, so six shortcuts
+  no longer take more vertical room than the whole cartridge card.
+- A Windows `.ico` is embedded in the PE resources so Explorer shows the Rnes
+  icon on the `.exe` and shortcuts. The runtime window icon is unchanged.
+
 ## [1.7.1] - 2026-11-30
 
 ### Fixed

@@ -1,8 +1,7 @@
 [package]
 name = "rnes"
-version = "1.7.1"
+version = "1.7.2"
 edition = "2021"
-rust-version = "1.88"
 authors = ["Stotena"]
 description = "Rnes - a modern NES emulator written in Rust"
 license = "MIT"
@@ -25,6 +24,9 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 rfd = "0.17"
 zip = { version = "9.5.1", default-features = false, features = ["deflate-flate2"] }
 cpal = "0.15"
+
+[build-dependencies]
+winresource = "0.1.34"
 
 [profile.release]
 opt-level = 3

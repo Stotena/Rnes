@@ -1074,9 +1074,8 @@ impl RnesApp {
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
-                    // Keep the 6 px scrollbar inside the sidebar's padding.
-                    // Without this the bar sits on top of the content and
-                    // shoves every row out of alignment with the chrome.
+                    // Reserve a lane for the bar so it never paints over the
+                    // cards or shoves their right edge out of line.
                     .show(ui, |ui| {
                         // Opening a ROM lives in the top bar and the welcome
                         // card; the sidebar is for browsing folders and the
@@ -1182,6 +1181,10 @@ impl RnesApp {
                             ui.add_space(6.0);
                             let mapper_label = format!("{} · #{}", info.mapper_name, info.mapper);
                             theme::soft_card().show(ui, |ui| {
+                                // These are label rows, not controls. Without this
+                                // the 34 px interact height spaced six short rows
+                                // like buttons and pushed the card past the fold.
+                                ui.spacing_mut().interact_size.y = 0.0;
                                 info_row(ui, "Mapper", &mapper_label);
                                 info_row(ui, "Mirroring", info.mirroring.label());
                                 info_row(
@@ -1541,7 +1544,10 @@ impl RnesApp {
             for pair in recent.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    for game in pair {
+                    for (index, game) in pair.iter().enumerate() {
+                        if index > 0 {
+                            ui.add_space(gap);
+                        }
                         let response = recent_card(ui, game, cell);
                         if response.clicked() {
                             open = Some(game.path.clone());
@@ -1552,7 +1558,6 @@ impl RnesApp {
                                 ui.close_menu();
                             }
                         });
-                        ui.add_space(gap);
                     }
                 });
                 ui.add_space(gap);
@@ -1603,7 +1608,10 @@ impl RnesApp {
             for pair in picks.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    for game in pair {
+                    for (index, game) in pair.iter().enumerate() {
+                        if index > 0 {
+                            ui.add_space(gap);
+                        }
                         let response = library_card(ui, game, cell);
                         if response.clicked() {
                             open = Some(game.path.clone());
@@ -1618,7 +1626,6 @@ impl RnesApp {
                                 ui.close_menu();
                             }
                         });
-                        ui.add_space(gap);
                     }
                 });
                 ui.add_space(gap);
@@ -1727,7 +1734,10 @@ impl RnesApp {
         });
 
         ui.add_space(10.0);
-        let bar_height = 70.0;
+        // Reserve the transport bar plus the gap above it. The old value left
+        // the game view three pixels taller than the viewport, which was just
+        // enough to summon a scroll bar over the LIVE pill.
+        let bar_height = 82.0;
         let area_width = ui.available_width();
         let area_height = (ui.available_height() - bar_height).max(150.0);
         let (area, _) = ui.allocate_exact_size(vec2(area_width, area_height), Sense::hover());
