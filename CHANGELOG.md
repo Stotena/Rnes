@@ -4,6 +4,22 @@ All notable changes to Rnes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-11-30
+
+### Fixed
+
+- The library search field no longer draws the magnifier over the text, and a
+  clear button appears once a query is typed.
+- Settings is tall enough for the Display tab, so the last toggle is no longer
+  cut off. Longer tabs scroll with a visible scrollbar.
+- The About dialog fits on short screens and scrolls instead of running past the
+  bottom edge.
+- The cheats list shows whole cards instead of clipping the next one in half.
+- Continue Playing paths shorten at the end of the file name instead of showing
+  an ellipsis in the middle of a word.
+- Palette preview swatches sit closer together.
+- CLI screenshot mode reports the console refresh rate instead of 0 FPS.
+
 ## [1.7.0] - 2026-11-30
 
 First public release.

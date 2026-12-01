@@ -335,6 +335,11 @@ impl RnesApp {
 
         if app.screenshot_path.is_some() {
             app.screenshot_countdown = Some(options.frames.max(1));
+            // Screenshot mode never runs the timed emulator loop, so the meter
+            // would otherwise read 0. Show the console's refresh rate so the
+            // documentation images do not look broken.
+            app.fps = 60.1;
+            app.frame_ms = 16.6;
         }
 
         app
@@ -1889,12 +1894,12 @@ impl RnesApp {
         }
         let mut open = true;
         let mut changed = false;
-        // One height for every tab. This is the Display tab's own natural height -
-        // the size the window used to settle on before it started resizing per
-        // tab - so it is the height that already looked right. Longer tabs (Files,
-        // Controls) scroll inside it instead of dragging the window taller, and a
-        // short screen shrinks it rather than pushing the window off-screen.
-        let body_height = 390.0_f32.min((ctx.screen_rect().height() - 250.0).clamp(300.0, 720.0));
+        // One height for every tab. This is tall enough for the Display tab,
+        // including the palette preview, without scrolling. Longer tabs
+        // (Files, Controls) scroll inside it instead of dragging the window
+        // taller, and a short screen shrinks it rather than pushing the
+        // window off-screen.
+        let body_height = 510.0_f32.min((ctx.screen_rect().height() - 250.0).clamp(300.0, 720.0));
         let window_height = body_height + 84.0;
         egui::Window::new("Settings")
             .id(Id::new("rnes_settings"))
@@ -1965,6 +1970,8 @@ impl RnesApp {
                             changed |= self.settings_files(ui);
                         }
                     });
+                // Keep the last row off the window border.
+                ui.add_space(6.0);
             });
 
         if changed {
@@ -2013,6 +2020,9 @@ impl RnesApp {
         egui::Grid::new("rnes_palette_preview")
             .num_columns(16)
             .spacing([3.0, 3.0])
+            // The swatches are 16 px; without this the grid inherits the
+            // 34 px control height and wastes a row of space between them.
+            .min_row_height(16.0)
             .show(ui, |ui| {
                 for (index, [r, g, b]) in swatches.iter().enumerate() {
                     let (rect, response) =
@@ -2493,17 +2503,41 @@ impl RnesApp {
 
                 ui.horizontal(|ui| {
                     let width = ui.available_width();
-                    let response = ui.add_sized(
-                        [width, 34.0],
+                    // Allocate the row first and place the field with `put`, so the
+                    // field rect and the painted icons share one source of truth.
+                    // `add_sized` centres the widget inside the row, which made the
+                    // magnifier land on top of the hint text.
+                    let (rect, _) = ui.allocate_exact_size(vec2(width, 34.0), Sense::hover());
+                    let response = ui.put(
+                        rect,
                         TextEdit::singleline(&mut self.library_search)
                             .hint_text("Search your library…")
-                            .margin(Vec2::new(30.0, 8.0)),
+                            .margin(Vec2::new(34.0, 8.0)),
                     );
                     let icon = Rect::from_center_size(
-                        pos2(response.rect.left() + 16.0, response.rect.center().y),
+                        pos2(rect.left() + 17.0, rect.center().y),
                         Vec2::splat(14.0),
                     );
                     widgets::paint_icon(ui.painter(), icon, Icon::Search, FAINT, 1.3);
+                    if !self.library_search.is_empty() {
+                        let clear = Rect::from_center_size(
+                            pos2(rect.right() - 17.0, rect.center().y),
+                            Vec2::splat(14.0),
+                        );
+                        let hit =
+                            ui.interact(clear, ui.id().with("library_search_clear"), Sense::click());
+                        widgets::paint_icon(
+                            ui.painter(),
+                            clear,
+                            Icon::Close,
+                            if hit.hovered() { TEXT } else { FAINT },
+                            1.3,
+                        );
+                        if hit.clicked() {
+                            self.library_search.clear();
+                            response.request_focus();
+                        }
+                    }
                 });
 
                 ui.add_space(8.0);
@@ -2870,7 +2904,9 @@ impl RnesApp {
                     egui::ScrollArea::vertical()
                         .id_salt("rnes_available_cheats")
                         .auto_shrink([false, true])
-                        .max_height(238.0)
+                        // Three whole rows. 238 clipped the fourth card in half
+                        // and made it look like a rendering fault.
+                        .max_height(216.0)
                         .show(ui, |ui| {
                             for (index, item) in self.available_cheats.iter().enumerate() {
                                 let added = self.cheat_group_active(&item.raw);
@@ -3103,6 +3139,8 @@ impl RnesApp {
             return;
         }
         let mut open = true;
+        // Keep the dialog inside the window on short screens; the content
+        // scrolls instead of running off the bottom edge.
         egui::Window::new("About Rnes")
             .id(Id::new("rnes_about"))
             .open(&mut open)
@@ -3110,7 +3148,15 @@ impl RnesApp {
             .resizable(false)
             .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
             .default_width(500.0)
+            // Open at the height the credits need instead of shrinking to the
+            // first block of text and hiding the rest behind a scrollbar.
+            .default_height((ctx.screen_rect().height() - 160.0).clamp(360.0, 660.0))
+            .max_height((ctx.screen_rect().height() - 40.0).max(300.0))
+            .vscroll(true)
             .show(ctx, |ui| {
+                // Keep wrapped text inside the window; without an explicit width
+                // the last word ran under the right edge.
+                ui.set_max_width(470.0);
                 ui.horizontal(|ui| {
                     widgets::brand_mark(ui, 64.0);
                     ui.add_space(8.0);
@@ -3165,6 +3211,9 @@ impl RnesApp {
                 egui::Grid::new("about_keys")
                     .num_columns(4)
                     .spacing([16.0, 4.0])
+                    // Rows are plain labels, so the 34 px control height only
+                    // added dead space and pushed the credits off-screen.
+                    .min_row_height(20.0)
                     .show(ui, |ui| {
                         about_key_pair(ui, "Arrows", "D-pad", "Z / X", "A / B");
                         about_key_pair(ui, "C / V", "Turbo A / B", "Enter / Shift", "Start / Select");
@@ -3203,6 +3252,7 @@ impl RnesApp {
                             .color(FAINT),
                     );
                 });
+                ui.add_space(4.0);
             });
         if !open {
             self.show_about = false;
@@ -3667,20 +3717,21 @@ fn short_path(path: &Path) -> String {
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     if let Some(parent) = path.parent().and_then(Path::file_name) {
-        let candidate = format!("{}\\{name}", parent.to_string_lossy());
+        let parent = parent.to_string_lossy();
+        let candidate = format!("{parent}\\{name}");
         if candidate.chars().count() <= 32 {
             return format!("…\\{candidate}");
         }
+        // Keep the folder and cut the file name at the end. Taking the last
+        // characters instead left a leading ellipsis in the middle of a word,
+        // which read like corrupted text rather than a shortened path.
+        let prefix = format!("…\\{parent}\\");
+        let room = 32usize.saturating_sub(prefix.chars().count());
+        if room >= 10 {
+            return format!("{prefix}{}", short(&name, room));
+        }
     }
-    let tail: String = name
-        .chars()
-        .rev()
-        .take(29)
-        .collect::<Vec<char>>()
-        .into_iter()
-        .rev()
-        .collect();
-    format!("…{tail}")
+    short(&name, 32)
 }
 
 fn sanitize(text: &str) -> String {

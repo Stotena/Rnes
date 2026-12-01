@@ -49,6 +49,10 @@ pub fn apply(ctx: &egui::Context) {
     // Keep scrollbars floating so they overlay the content instead of stealing
     // width and nudging text out of alignment with the fixed chrome.
     style.spacing.scroll.floating = true;
+    // A faint handle at rest, so a long panel reads as scrollable instead of
+    // looking like its last row was cut off.
+    style.spacing.scroll.foreground_color = true;
+    style.spacing.scroll.dormant_handle_opacity = 0.30;
 
     style.text_styles.insert(
         TextStyle::Heading,
