@@ -1,0 +1,14 @@
+/target
+/shots
+/dist
+/audit-home
+/audit-shots
+/settings.json
+/saves/
+/screenshots/
+/rnes.exe
+/cheats/
+/cheats.cht
+*.rns
+*.sav
+*.log

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.nes binary
+*.exe binary
+*.zip binary
+*.rns binary
+*.sav binary
+Cargo.lock text eol=lf
