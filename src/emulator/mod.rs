@@ -293,6 +293,51 @@ mod tests {
         );
     }
 
+    /// Contra (U) uses mapper 2 (UxROM) with CHR-RAM. The game writes tile
+    /// data to CHR RAM at runtime; those writes must land back in chr[] and be
+    /// readable by the PPU, otherwise textures clip / jumble.
+    #[test]
+    fn contra_chr_ram_writes_land() {
+        let path = std::path::Path::new("D:\\Games\\NES\\USA\\Contra (U).nes");
+        let data = read_rom(path).expect("could not read Contra ROM from disk");
+        let cart = Cartridge::from_bytes(&data, Some(path.to_path_buf())).unwrap();
+        assert_eq!(cart.mapper, 2, "expected mapper 2 (UxROM)");
+        assert!(cart.chr_is_ram, "expected CHR-RAM cartridge");
+        assert_eq!(cart.chr.len(), 8192, "expected 8KB CHR RAM");
+
+        let mut nes = Nes::new(cart);
+        for _ in 0..180 {
+            assert!(nes.step_frame(), "Contra stopped booting");
+        }
+
+        // CHR RAM must have received tile data from the game.
+        let nonzero = nes.bus.cart.chr.iter().filter(|&&b| b != 0).count();
+        assert!(
+            nonzero > 0,
+            "CHR RAM was never written (writes not landing)"
+        );
+        let nonzero_pct = nonzero as f64 / nes.bus.cart.chr.len() as f64 * 100.0;
+        println!("Contra CHR RAM written: {:.1}% ({} bytes)", nonzero_pct, nonzero);
+
+        // Reading back CHR RAM through the PPU path should reflect the writes.
+        let mut readable = 0usize;
+        for addr in 0..0x1000u16 {
+            if nes.bus.cart.chr_read(addr) != 0 {
+                readable += 1;
+            }
+        }
+        assert!(readable > 0, "CHR RAM not readable back through PPU path");
+        println!("Contra readable CHR addresses: {}", readable);
+
+        // Frame should be colourful, not all backdrop / clipping.
+        let mut colours = std::collections::HashSet::new();
+        for pixel in nes.framebuffer().chunks(4) {
+            colours.insert([pixel[0], pixel[1], pixel[2], pixel[3]]);
+        }
+        assert!(colours.len() > 4, "expected a colourful frame, found {}", colours.len());
+        println!("Contra frame colours: {}", colours.len());
+    }
+
     /// Repainting while paused must not consume any emulated time.
     #[test]
     fn redrawing_a_frame_does_not_advance_the_console() {
