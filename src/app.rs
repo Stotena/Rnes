@@ -1698,6 +1698,14 @@ impl RnesApp {
                         .font(theme::display_font(22.0))
                         .color(TEXT),
                 );
+                if let Some(nes) = &self.nes {
+                    if nes.bus.cart.chr_missing {
+                        ui.label(
+                            RichText::new("⚠️ CHR data missing – textures may be garbled")
+                                .color(Color32::RED),
+                        );
+                    }
+                }
                 ui.label(
                     RichText::new(format!(
                         "{} · {} KB PRG · {} KB CHR · {}",

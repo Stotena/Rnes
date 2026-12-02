@@ -2854,7 +2854,7 @@ dependencies = [
 
 [[package]]
 name = "rnes"
-version = "1.7.1"
+version = "1.7.2"
 dependencies = [
  "bincode",
  "cpal",
