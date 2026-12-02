@@ -78,7 +78,6 @@ pub struct Cartridge {
     pub is_nes2: bool,
     pub prg_size: usize,
     pub chr_size: usize,
-    pub chr_missing: bool,
     pub state: MapperState,
     pub path: Option<PathBuf>,
     pub name: String,
@@ -116,7 +115,6 @@ impl Cartridge {
         let prg_size = prg_banks.max(1) * 16 * 1024;
         let chr_size = chr_banks.max(1) * 8 * 1024;
         let has_chr_rom = chr_banks > 0;
-        let chr_missing = !has_chr_rom;
 
         let trainer = if has_trainer { 512 } else { 0 };
         let prg_start = 16 + trainer;
@@ -213,7 +211,6 @@ impl Cartridge {
             is_nes2,
             prg_size,
             chr_size,
-            chr_missing,
             state,
             path,
             name,
