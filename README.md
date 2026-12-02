@@ -22,7 +22,7 @@ cheat database format.
 - **Custom dark interface** with a coral accent, a folder sidebar, modal
   dialogs, and a distraction-free game view.
 - **Screenshots and fullscreen** with F11 / F12, plus a CLI screenshot mode
-  for testing the interface without a human.
+  for automated/headless interface testing.
 
 ## Download
 
