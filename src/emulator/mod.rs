@@ -311,7 +311,7 @@ mod tests {
         }
 
         // CHR RAM must have received tile data from the game.
-        let nonzero = nes.bus.cart.chr.iter().filter(|&b| b != 0).count();
+        let nonzero = nes.bus.cart.chr.iter().filter(|&&b| b != 0).count();
         assert!(
             nonzero > 0,
             "CHR RAM was never written (writes not landing)"

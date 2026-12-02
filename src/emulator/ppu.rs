@@ -310,7 +310,7 @@ impl Ppu {
             let py = world_y & 7;
 
             let nt_x = (base_nt & 1) ^ ((tile_x / 32) & 1);
-            let nt_y = (base_nt >> 1) ^ ((tile_y / 30) & 1);
+            let nt_y = (base_nt >> 1) ^ ((tile_y / 32) & 1);
             let nt_index = nt_x | (nt_y << 1);
 
             let name_addr = 0x2000

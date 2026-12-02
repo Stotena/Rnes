@@ -355,7 +355,7 @@ impl Cartridge {
             MapperState::Uxrom { bank } => {
                 let banks = (prg.len() / 0x4000).max(1);
                 if offset < 0x4000 {
-                    let b = (*bank as usize % (banks - 1).max(1)) * 0x4000;
+                    let b = (*bank as usize % banks.max(1)) * 0x4000;
                     prg[(b + offset) % prg.len()]
                 } else {
                     prg[((banks - 1) * 0x4000 + (offset - 0x4000)) % prg.len()]
