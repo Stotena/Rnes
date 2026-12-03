@@ -310,19 +310,19 @@ impl Ppu {
             let py = world_y & 7;
 
             let nt_x = (base_nt & 1) ^ ((tile_x / 32) & 1);
-            let nt_y = (base_nt >> 1) ^ ((tile_y / 32) & 1);
+            let nt_y = (base_nt >> 1) ^ ((tile_y / 30) & 1);
             let nt_index = nt_x | (nt_y << 1);
 
             let name_addr = 0x2000
                 + (nt_index as u16) * 0x400
-                + ((tile_y % 32) as u16) * 32
+                + ((tile_y % 30) as u16) * 32
                 + ((tile_x % 32) as u16);
             let tile = self.read_nametable(name_addr, cart) as u16;
 
             let attr_addr = 0x2000
                 + (nt_index as u16) * 0x400
                 + 0x3C0
-                + (((tile_y % 32) / 4) as u16) * 8
+                + (((tile_y % 30) / 4) as u16) * 8
                 + (((tile_x % 32) / 4) as u16);
             let attribute = self.read_nametable(attr_addr, cart);
             let shift = (((tile_y % 4) & 2) << 1) | ((tile_x % 4) & 2);
