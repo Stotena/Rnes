@@ -9,6 +9,16 @@ use serde::{Deserialize, Serialize};
 use super::cartridge::{Cartridge, Mirroring};
 use super::palette;
 
+/// Palette-select bit offset for one tile inside a 32x30 nametable.
+///
+/// The attribute table packs one palette per 4x4-tile block, so the offset
+/// only depends on the tile's position within the nametable. Callers must pass
+/// the wrapped row and column; `30` is not a multiple of `4`, so using the raw
+/// tile row here would pick the wrong palette after a vertical wrap.
+fn attribute_shift(row: usize, col: usize) -> usize {
+    (((row % 4) & 2) << 1) | ((col % 4) & 2)
+}
+
 pub const SCREEN_WIDTH: usize = 256;
 pub const SCREEN_HEIGHT: usize = 240;
 
@@ -312,20 +322,23 @@ impl Ppu {
             let nt_x = (base_nt & 1) ^ ((tile_x / 32) & 1);
             let nt_y = (base_nt >> 1) ^ ((tile_y / 30) & 1);
             let nt_index = nt_x | (nt_y << 1);
+            // Row and column inside the 32x30 nametable. The attribute table's
+            // quadrant bits must be taken from these, not from the raw tile
+            // coordinates: 30 is not a multiple of 4, so a wrapped row would
+            // otherwise pick the wrong palette and recolour whole tile rows.
+            let row = tile_y % 30;
+            let col = tile_x % 32;
 
-            let name_addr = 0x2000
-                + (nt_index as u16) * 0x400
-                + ((tile_y % 30) as u16) * 32
-                + ((tile_x % 32) as u16);
+            let name_addr = 0x2000 + (nt_index as u16) * 0x400 + (row as u16) * 32 + (col as u16);
             let tile = self.read_nametable(name_addr, cart) as u16;
 
             let attr_addr = 0x2000
                 + (nt_index as u16) * 0x400
                 + 0x3C0
-                + (((tile_y % 30) / 4) as u16) * 8
-                + (((tile_x % 32) / 4) as u16);
+                + ((row / 4) as u16) * 8
+                + ((col / 4) as u16);
             let attribute = self.read_nametable(attr_addr, cart);
-            let shift = (((tile_y % 4) & 2) << 1) | ((tile_x % 4) & 2);
+            let shift = attribute_shift(row, col);
             let palette_select = ((attribute >> shift) & 0x03) as usize;
 
             let pattern_addr = pattern_bg + tile * 16 + py as u16;
@@ -444,5 +457,63 @@ impl Ppu {
                 colors[x] = color_index as u8;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A minimal iNES image: 16K PRG, 8K CHR RAM, mapper 0, vertical mirroring.
+    fn synthetic_cart() -> Cartridge {
+        let mut rom = vec![0u8; 16 + 16 * 1024];
+        rom[0..4].copy_from_slice(b"NES\x1a");
+        rom[4] = 1;
+        rom[5] = 0;
+        rom[6] = 0x01;
+        Cartridge::from_bytes(&rom, None).unwrap()
+    }
+
+    /// A vertically scrolling frame whose top pixel row lands on nametable row
+    /// 30 must read the first attribute quadrant. Reading the raw tile row
+    /// (`30 % 4 == 2`) selects the bottom quadrant instead and recolours the
+    /// tile row, which showed up as a band of water tiles over Contra's cliff.
+    #[test]
+    fn wrapped_nametable_row_uses_top_attribute_quadrant() {
+        let mut cart = synthetic_cart();
+        // Tile 1 is solid colour 1 across its row.
+        cart.chr_write(1 * 16, 0xFF);
+        cart.chr_write(1 * 16 + 8, 0x00);
+
+        let mut ppu = Ppu::default();
+        ppu.mask = 0x08;
+        ppu.palette_id = 0;
+        ppu.palette_ram[0] = 0x0F;
+        // Palette 1 colour 1 (top-left quadrant) and palette 2 colour 1
+        // (bottom-left quadrant).
+        ppu.palette_ram[5] = 0x02;
+        ppu.palette_ram[9] = 0x12;
+
+        // Nametable row 0 is all tile 1.
+        for addr in 0x000..0x020 {
+            ppu.vram[addr] = 1;
+        }
+        // First attribute byte: bits 0-1 = 1, bits 4-5 = 2.
+        ppu.vram[0x3C0] = 0b10_0001;
+
+        // coarse Y = 29, fine Y = 7, so scanline 1 starts at nametable row 30.
+        ppu.t = (29 << 5) | (7 << 12);
+        ppu.render_scanline(1, &cart);
+
+        let expected = palette::palette(0)[0x02];
+        let wrong = palette::palette(0)[0x12];
+        let i = (1 * SCREEN_WIDTH + 8) * 4;
+        let got = [
+            ppu.framebuffer[i],
+            ppu.framebuffer[i + 1],
+            ppu.framebuffer[i + 2],
+        ];
+        assert_eq!(got, expected, "wrapped row picked the wrong palette");
+        assert_ne!(got, wrong);
     }
 }

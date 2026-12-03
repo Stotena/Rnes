@@ -4,6 +4,15 @@ All notable changes to Rnes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-02
+
+### Fixed
+
+- Background tiles no longer pick the wrong palette after the vertical scroll
+  wraps at the bottom of a nametable. The attribute-table quadrant bits now use
+  the wrapped nametable row instead of the raw tile row, which fixed the band of
+  water tiles that appeared over terrain in Contra (U) and similar games.
+
 ## [1.7.2] - 2026-11-30
 
 ### Fixed
